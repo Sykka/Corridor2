@@ -44,12 +44,14 @@ comme dans l'original ; le jeu tourne à la fréquence de l'écran et la vitesse
 | Malus d'immobilité | points ×0,5 si le vaisseau ne bouge pas de plus de 1 px en hauteur pendant 1,5 s ; levé dès qu'il bouge. Ne s'applique que sous 3000 points de score et jamais pendant un resserrement | `IDLE_DIST`, `IDLE_TIME`, `IDLE_MULT`, `IDLE_UNTIL` |
 | Ligne de trajectoire parfaite | par moments (tous les 9800 px parcourus, sur 2800 px, soit ≈ 4 s toutes les 14 s à pleine vitesse), une ligne suit le centre du tunnel. Elle n'apparaît et ne compte que pendant que le joueur accélère ; à moins de 10 px d'elle, la jauge du multiplicateur se remplit, et chaque jauge pleine (2 s passées sur la ligne) ajoute +1 au multiplicateur de points. Ce multiplicateur vaut ×1 au départ, s'applique en permanence à tous les points gagnés (sur la ligne ou non) et se garde toute la partie | `LINE_START`, `LINE_EVERY`, `LINE_LEN`, `LINE_TOL`, `LINE_MULT0`, `LINE_STEP`, `LINE_FILL` |
 | Bifurcation | une fois sur deux (1 resserrement, 1 bifurcation…), le tunnel ne se resserre pas. Dès l'annonce, il s'élargit (deux voies de 85 % de la largeur normale chacune, 60 px au minimum, plus un îlot d'au moins 20 px ; 230 px au maximum en tout) et l'affichage dézoome à 65 % pour le montrer en entier. Puis un îlot central arrive par la droite, en pointe, et le divise en deux. Ses deux faces ondulent indépendamment : les deux voies ont des tracés différents et des largeurs qui varient (jamais sous 70 % de la largeur normale, 52 px au minimum), sans se chevaucher. Pendant ce temps, le défilement est multiplié par 1,5 (`FORK_SPEED`) sans changer les points gagnés. Elle dure autant qu'un resserrement et va toujours jusqu'au bout : un contact ne l'annule pas. L'îlot est infranchissable : une fois dans une voie, le vaisseau y reste jusqu'à la fin, même pendant le clignotement d'après contact ou sous bouclier. Ensuite l'îlot se referme en pointe, le tunnel revient à sa largeur normale et l'affichage à son échelle | `FORK_EVERY`, `FORK_LANE`, `FORK_LANE_MIN`, `FORK_ISLAND`, `FORK_WAVE`, `FORK_NARROW`, `FORK_NARROW_MIN`, `FORK_MAX`, `FORK_ZOOM`, `FORK_PAD`, `FORK_TRANS`, `FORK_RAMP` |
+| Pause et reprise | touche Échap par défaut (réglable), ou bouton « Reprendre » : le jeu est figé mais reste visible derrière la fenêtre de pause ; à la reprise, compte à rebours de 3 s, jeu toujours figé. La fenêtre propose aussi « Recommencer » et « Menu principal » | — |
+| Recommencer | touche R par défaut (réglable) : abandonne la partie en cours et en lance une nouvelle (comme « Rejouer » : `canPlay`, `getSeed` et `onGameStart` sont rappelés ; aucun score n'est envoyé pour la partie abandonnée) | — |
 | Bouclier | touche Maj par défaut (réglable) : pendant 5 s, les contacts ne comptent plus (le vaisseau rebondit toujours). Une seule utilisation par partie | `SHIELD` |
 | Largeur pendant un resserrement | 75 % de la largeur normale (plancher 34) | `SQ_FACTOR`, `SQ_MIN` |
 | Transition | 1 seconde, à l'entrée comme à la sortie | `SQ_TRANS` |
 | Contact avec une paroi | −20 % du score (arrondi à l'entier), une fois par choc | `HIT_LOSS` |
 | Protection après un contact | 1 seconde (le vaisseau clignote) | `INVULN` |
-| Contacts permis | 2 ; le 3e détruit le vaisseau (score non validé) | `MAX_HITS` |
+| Contacts permis | 2 ; le 3e détruit le vaisseau et termine la partie. Ce dernier contact retire lui aussi 20 % ; le score obtenu est le score final | `MAX_HITS` |
 
 À savoir :
 
@@ -68,7 +70,8 @@ comme dans l'original ; le jeu tourne à la fréquence de l'écran et la vitesse
 - La largeur se resserre partout à la fois (les parois se rapprochent en 1 seconde). Le joueur est prévenu
   100 points avant : le liseré des parois et la jauge en haut de l'écran clignotent en corail.
 - La jauge en haut de l'écran se remplit jusqu'au prochain resserrement, puis se vide pendant le resserrement.
-- Seul un score **validé** compte. Le tunnel finit par devenir trop étroit : il faut valider avant.
+- **Il n'y a pas de validation** : la partie se termine quand le vaisseau est détruit (3e contact), et le score à cet instant, après les 20 % retirés par ce dernier contact,
+  est le score final, toujours envoyé. Le tunnel rétrécit sans cesse : toute partie finit ainsi.
 - Le centre du tunnel suit une courbe lissée entre ses points (l'original reliait les points par des droites).
   L'affichage dessine exactement la bande utilisée pour les contacts.
 
@@ -89,8 +92,8 @@ window.MiniCorridor2Config = {
   seed: 'mini-corridor-2',
   getSeed: async () => (await (await fetch('/api/corridor2/seed')).json()).seed,
 
-  // Appelé quand le joueur valide sa partie et que le vaisseau sort du tunnel.
-  // Doit renvoyer la position du joueur : un nombre (affiché « 1er », « 12ème ») ou une chaîne.
+  // Appelé à la fin de chaque partie, quand le vaisseau est détruit, avec le score final.
+  // Peut renvoyer la position du joueur (elle est transmise à onGameEnd ; le jeu ne l'affiche pas).
   // En cas d'erreur ou de null → classement local (localStorage).
   submitScore: async (score, stats) => {
     const r = await fetch('/api/corridor2/score', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -101,7 +104,7 @@ window.MiniCorridor2Config = {
   canPlay: async () => true,       // renvoyer false pour bloquer la partie (joueur non connecté…)
   onCannotPlay: () => {},
   onGameStart: ({ seed }) => {},   // le serveur note l'heure de départ ici
-  onGameEnd: (e) => {}             // { result: 'valide', score, position, stats } ou { result: 'perdu', score, stats }
+  onGameEnd: (e) => {}             // { result: 'fin', score, position, stats }
 };
 </script>
 <script src="src/font.js"></script>
@@ -111,7 +114,7 @@ window.MiniCorridor2Config = {
 
 API exposée : `window.MiniCorridor2.start()`, `.menu()`.
 
-Stockage local (clés distinctes de Mini Corridor 1) : `mini-corridor-2-scores23`, `mini-corridor-2-keys`,
+Stockage local (clés distinctes de Mini Corridor 1) : `mini-corridor-2-scores25`, `mini-corridor-2-keys`,
 `mini-corridor-2-settings`. Le réglage « Sens du jeu » (vers la droite par défaut, ou vers la gauche) n'est qu'un miroir de l'affichage : le jeu, les scores et le replay sont strictement les mêmes dans les deux sens.
 
 ### Statistiques envoyées avec le score (`stats`)
@@ -126,7 +129,8 @@ Stockage local (clés distinctes de Mini Corridor 1) : `mini-corridor-2-scores23
 | `simTime` | temps de jeu simulé, en secondes |
 | `clientTime` | temps écoulé selon l'horloge du navigateur, en secondes |
 | `maxDt` | plus long écart entre deux images, en ms (repère un gel) |
-| `replay` | `tm` (pas de temps de chaque image, en 1/10 000 d'image Flash) et `inp` (touches de chaque image, 1 caractère en base 32, de 0 à v : 1 haut, 2 bas, 4 accélérer, 8 valider, 16 bouclier) |
+| `pauses`, `pauseTime` | nombre de pauses et temps total passé en pause, en secondes (compte à rebours de reprise compris). Ce temps n'est pas dans `clientTime` ni dans le replay : le jeu est figé |
+| `replay` | `tm` (pas de temps de chaque image, en 1/10 000 d'image Flash) et `inp` (touches de chaque image, 1 caractère en base 32, de 0 à v : 1 haut, 2 bas, 4 accélérer, 16 bouclier ; 8 n'est plus utilisé) |
 
 Une partie de 2 minutes pèse quelques dizaines de Ko.
 
@@ -150,8 +154,9 @@ la même** ; le contrôle tourne ensuite en arrière-plan et signale les parties
 |---|---|
 | Jeu et règles | statistiques d'un autre jeu ou d'une autre version des règles |
 | Graine | graine différente de celle fournie par le serveur |
-| Replay | score non reproductible, partie qui ne se termine pas par une validation, contacts déclarés ≠ contacts rejoués |
+| Replay | score non reproductible, partie rejouée qui ne va pas jusqu'à la destruction du vaisseau, contacts déclarés ≠ contacts rejoués |
 | Vraisemblance | plus de 45,6 points par seconde de jeu × le multiplicateur atteint en fin de partie |
+| Pauses | une partie qui n'entre dans les temps que grâce aux pauses déclarées, quand celles-ci dépassent 2 min ou la durée de jeu : « à vérifier » (le temps de pause est déclaré par le navigateur, le serveur ne peut pas le mesurer) |
 | Vitesse | chronomètre serveur > temps de jeu simulé + 5 % + 5 s (un lag ne déclenche rien : le jeu rattrape le temps perdu) |
 | Horloge | horloge du navigateur plus lente que celle du serveur |
 
@@ -172,7 +177,7 @@ Limites : le score est calculé dans le navigateur, et aucun contrôle ne détec
 ## Affichage et réglages du joueur
 
 - Écrans : accueil, options (onglets Règles / Contrôles / Affichage), partie, fin de partie (« Victoire ! » / « Perdu ! »).
-- Touches paramétrables : monter, descendre, accélérer, valider.
+- Touches paramétrables : monter, descendre, accélérer, bouclier, pause, recommencer.
 - Affichage : score derrière le vaisseau entier (1234) ou réduit (1.2K), taille du score, 12 couleurs
   (6 claires, 6 sombres — les teintes de Mini Corridor 1 ; « Vert sombre » par défaut).
 - Repères en partie : contacts restants (en haut à gauche), jauge du prochain resserrement (en haut au centre).

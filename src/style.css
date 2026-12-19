@@ -41,8 +41,9 @@
 .mc2-rules i{display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;font-style:normal;font-weight:800;font-size:.9em;
   color:var(--mc2-fond);background:var(--mc2-edge)}
 .mc2-rules li.hot i{background:var(--mc2-coral);color:#fff}
-.mc2-keys{display:grid;grid-template-columns:auto 11em auto 11em;gap:1.1em .9em;align-items:center;justify-content:center;font-weight:700}
-.mc2-keys span{text-align:right}
+.mc2-keys{display:grid;grid-template-columns:12em 12em;gap:.8em 2.2em;justify-content:center;font-weight:700}
+.mc2-keys label{display:flex;flex-direction:column;gap:.3em}
+.mc2-keys span{text-align:center;font-size:.8em;opacity:.8}
 .mc2-key{font:inherit;font-weight:700;font-size:1em;line-height:1;padding:.62em .6em;border-radius:.7em;cursor:pointer;color:var(--mc2-ink);
   background:rgba(var(--mc2-ink-rgb),.12);border:.12em solid rgba(var(--mc2-ink-rgb),.28);border-bottom-width:.28em}
 .mc2-key:hover{background:rgba(var(--mc2-ink-rgb),.2)}
@@ -57,17 +58,17 @@
 .mc2-sw::after{content:"";position:absolute;left:0;right:0;top:32%;height:36%;background:var(--t)}
 .mc2-sw[aria-pressed=true]{border-color:var(--mc2-ink);box-shadow:0 0 0 .14em var(--mc2-ink)}
 .mc2-foot{display:flex;justify-content:flex-end;gap:.7em}
+.mc2-rules li.mc2-credit{margin-top:.5em}
+.mc2-rules li.mc2-credit span{font-size:.68em;font-weight:500;opacity:.55;letter-spacing:.02em}
 
 /* fin de partie */
 .mc2-end{align-items:center;justify-content:center;background:rgba(0,0,0,.34);animation:mc2-fade .25s both}
 .mc2-card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:27em;padding:2em 2.6em 1.8em;border-radius:1.6em;
   background:rgba(var(--mc2-fond-rgb),.97);border:.1em solid rgba(var(--mc2-edge-rgb),.4);box-shadow:0 1.2em 3.5em rgba(0,0,0,.45);animation:mc2-pop .3s cubic-bezier(.2,.9,.3,1.2) both}
 .mc2-title{font-size:4.2em;color:var(--mc2-edge);margin:-.1em 0 0}
-.mc2-title.lost{color:var(--mc2-coral)}
 .mc2-score{display:flex;align-items:flex-end;gap:.5em;margin:.2em 0 1.1em;font-weight:700;opacity:.95}
 .mc2-score .num{font-size:3.6em;color:var(--mc2-ink)}
 .mc2-score .unit{font-size:1.05em;opacity:.7;margin-bottom:.82em}
-.mc2-msg{font-size:1.05em;font-weight:600;opacity:.8;margin:.7em 0 1.5em}
 @keyframes mc2-fade{from{opacity:0}}
 @keyframes mc2-pop{from{opacity:0;transform:translateY(1.2em) scale(.96)}}
 @media (prefers-reduced-motion:reduce){.mc2 *,.mc2-end,.mc2-card{animation:none!important;transition:none!important}}
@@ -87,3 +88,10 @@
 /* onglet Affichage : réglages à gauche, aperçu à droite */
 .mc2-disp{display:flex;align-items:center;justify-content:center;gap:2em}
 .mc2-prev{width:13em;height:7em;flex:none;border-radius:.8em;border:.1em solid rgba(var(--mc2-ink-rgb),.28)}
+
+/* fenêtre de pause : le jeu reste visible derrière */
+.mc2-pause{align-items:center;justify-content:center;background:transparent}
+.mc2-pause .mc2-card{min-width:20em;padding:1.5em 2.4em 1.6em}
+.mc2-pause .mc2-title{font-size:3.2em;margin-bottom:.25em}
+.mc2-col{display:flex;flex-direction:column;gap:.55em;align-items:stretch;min-width:13em}
+.mc2-col .mc2-btn{width:100%}

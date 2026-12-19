@@ -4,7 +4,7 @@
 // il n'y a aucune copie des règles à maintenir ici.
 //
 //   const { replay } = require('./tools/replay.js');
-//   const r = replay(stats);   // { result: 'valide' | 'perdu' | 'incomplet', score, simTime, frames, hits, validatedAt }
+//   const r = replay(stats);   // { result: 'fin' | 'incomplet', score, simTime, frames, hits, squeezes, lineMult, shield }
 //
 // Ligne de commande : node tools/replay.js partie.json   (fichier JSON = l'objet stats reçu du jeu)
 'use strict';

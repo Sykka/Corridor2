@@ -15,7 +15,7 @@
   // ---------- règles ----------
   const R = {
     GAME: 'mini-corridor-2',
-    RULES: 23,             // version des règles : à incrémenter à chaque changement de gameplay
+    RULES: 25,             // version des règles : à incrémenter à chaque changement de gameplay
     W: 400, H: 200,        // terrain (unités logiques, comme l'original Flash)
     GAP: 120,              // écart horizontal entre deux points du tunnel
     LEVEL: 30,             // variation verticale maximale d'un point au suivant
@@ -35,7 +35,7 @@
     SQ_TRANS: 24,          // durée de la transition, en images Flash (1 s)
     SQ_WARN: 100,          // alerte visuelle 100 points avant (affichage seulement)
     HIT_LOSS: 0.2,         // un contact retire 20 % du score (arrondi à l'entier)
-    MAX_HITS: 2,           // contacts permis ; le suivant détruit le vaisseau
+    MAX_HITS: 2,           // contacts permis ; le suivant détruit le vaisseau (et retire aussi 20 %)
     IDLE_DIST: 1,          // malus d'immobilité : si le vaisseau ne bouge pas de plus de 1 px en hauteur…
     IDLE_TIME: 36,         // …pendant 36 images Flash (1,5 s)…
     IDLE_MULT: 0.5,        // …les points gagnés sont multipliés par 0,5 jusqu'à ce qu'il bouge
@@ -69,8 +69,6 @@
     SHIP_HALF: 6,          // demi-hauteur du vaisseau
   };
   const LN_FRICTION = -0.05129329438755058; // ln(0,95) : friction par image Flash
-  const LN_EXIT_X = 0.02955880224154443;    // ln(1,03) : accélération du vaisseau à la sortie
-  const LN_EXIT_Y = -0.35667494393873245;   // ln(0,7)  : recentrage du vaisseau à la sortie
 
   // exp(x) déterministe : réduction par moitiés (exactes) puis série de Taylor, puis élévations au carré
   function dexp(x) {
@@ -118,8 +116,8 @@
       shield: 0, shieldUsed: false,      // bouclier : temps restant, déjà utilisé ?
       dist: 0,                           // distance parcourue depuis le départ, en px (place les lignes de trajectoire)
       count: R.COUNTDOWN,                // compte à rebours de départ restant
-      validate: false, validatedAt: null, gameover: false, inv: 0, hits: 0,
-      done: null, finalScore: null,   // 'valide' ou 'perdu' une fois la partie terminée
+      gameover: false, inv: 0, hits: 0,
+      done: null, finalScore: null,   // done : 'fin' une fois le vaisseau détruit ; le score final est le score à ce moment-là
       frames: 0, sumTm: 0, ev: [],
     };
   }
@@ -169,7 +167,7 @@
   }
   // Vrai si le vaisseau est sur la ligne (points multipliés)
   function onLine(S) {
-    if (S.validate || S.gameover || S.count > 0 || !S.ship.flamme || !lineAt(S, S.ship.x)) return false; // la ligne n'existe que quand on accélère
+    if (S.gameover || S.count > 0 || !S.ship.flamme || !lineAt(S, S.ship.x)) return false; // la ligne n'existe que quand on accélère
     const d = S.ship.y - centerY(S, S.ship.x); return d <= R.LINE_TOL && d >= -R.LINE_TOL;
   }
   // Vrai si le malus d'immobilité s'applique
@@ -183,8 +181,8 @@
   }
 
   // ---------- une image de jeu ----------
-  // tmInt : temps écoulé en 1/10 000 d'image Flash (entier) ; inp : bits 1 haut, 2 bas, 4 accélérer, 8 valider, 16 bouclier.
-  // Les événements de l'image sont dans S.ev : 'hit', 'dead', 'validate', 'valide', 'squeeze_on', 'squeeze_off', 'fork_on', 'fork_off', 'line_up'.
+  // tmInt : temps écoulé en 1/10 000 d'image Flash (entier) ; inp : bits 1 haut, 2 bas, 4 accélérer, 16 bouclier (8 n'est plus utilisé).
+  // Les événements de l'image sont dans S.ev : 'hit', 'dead', 'squeeze_on', 'squeeze_off', 'fork_on', 'fork_off', 'line_up'.
   function step(S, tmInt, inp) {
     const tm = tmInt / 1e4, sh = S.ship;
     S.ev.length = 0; S.frames++; S.sumTm += tmInt;
@@ -196,8 +194,7 @@
       while (S.scMod < -R.GAP) { S.scMod += R.GAP; S.tunnel.push(S.tunnel[S.tunnel.length - 1]); S.tunnel.shift(); }
       return;
     }
-    if (inp & 8 && !S.validate && !S.gameover) { S.validate = true; S.validatedAt = S.frames - 1; S.ev.push('validate'); }
-    const playing = !S.validate && !S.gameover;
+    const playing = !S.gameover;
 
     S.base -= R.SHRINK * tm; S.scrollSpeed += R.SPEED_GAIN * tm;
     if (playing) {
@@ -216,15 +213,7 @@
         if (S.fork) { S.fork = false; S.islOpen = false; S.isl1 = S.dist + R.W + R.FORK_AHEAD + R.FORK_RAMP; S.ev.push('fork_off'); }
       }
     }
-    else if (S.validate) {
-      if (sh.alive) { // le vaisseau file vers la sortie
-        sh.x *= dexp(LN_EXIT_X * tm);
-        // il se recentre : au milieu du tunnel, ou au milieu de sa voie tant qu'il longe l'îlot d'une bifurcation
-        const c = centerY(S, sh.x), sd = sh.y < c ? -1 : 1, isl = island(S, sh.x, sd), b = Math.min(isl / (R.FORK_ISLAND / 2), 1);
-        const k = dexp(LN_EXIT_Y * tm); sh.y = sh.y * k + (c + sd * b * (isl + width(S) / 2) / 2) * (1 - k); sh.rot = 0;
-        if (sh.x > R.W + 5) { sh.alive = false; S.done = 'valide'; S.finalScore = Math.round(S.score); S.ev.push('valide'); }
-      }
-    } else if (sh.alive) { sh.x -= (S.scrollSpeed + S.vitx) * tm; if (sh.x < 0) sh.alive = false; }
+    else if (sh.alive) { sh.x -= (S.scrollSpeed + S.vitx) * tm; if (sh.x < 0) sh.alive = false; }
 
     // défilement et génération du tunnel
     // (bifurcation : défilement accéléré, progressivement, en même temps que le tunnel s'élargit ; les points gagnés ne changent pas)
@@ -242,7 +231,7 @@
     if (target !== S.sqTarget) { S.sqTarget = target; S.ev.push(target ? 'squeeze_on' : 'squeeze_off'); }
     if (S.q < target) S.q = Math.min(target, S.q + d); else if (S.q > target) S.q = Math.max(target, S.q - d);
     // bifurcation : le tunnel s'élargit dès l'annonce, puis revient à la normale une fois l'îlot passé
-    const wt = (playing || S.validate) && wideNow(S) ? 1 : 0, wd = tm / R.FORK_TRANS; // (reste élargi pendant la sortie d'une partie validée)
+    const wt = playing && wideNow(S) ? 1 : 0, wd = tm / R.FORK_TRANS;
     if (S.wq < wt) S.wq = Math.min(wt, S.wq + wd); else if (S.wq > wt) S.wq = Math.max(wt, S.wq - wd);
 
     if (playing) {
@@ -270,7 +259,7 @@
         if (onIsl) { if (S.vity * sd < 2) S.vity = sd * 2; } else S.vity = -(dif - sd * (isl + hw) / 2) / 8;
         if (!(S.inv > 0) && !(S.shield > 0)) { // sous bouclier : on rebondit, mais le contact ne compte pas
           S.inv = R.INVULN; S.hits++;
-          if (S.hits > R.MAX_HITS) { S.gameover = true; sh.flamme = false; S.done = 'perdu'; S.finalScore = Math.round(S.score); S.ev.push('dead'); }
+          if (S.hits > R.MAX_HITS) { S.gameover = true; sh.flamme = false; S.score = Math.round(S.score * (1 - R.HIT_LOSS)); S.done = 'fin'; S.finalScore = S.score; S.ev.push('dead'); } // fin de partie : le dernier contact retire aussi 20 %, puis le score est figé
           else {
             S.score = Math.round(S.score * (1 - R.HIT_LOSS)); S.ev.push('hit');
             if (S.sqOn && !S.fork) { S.sqOn = false; S.cyc = 0; } // un contact interrompt le resserrement ; le compteur repart de 0 (une bifurcation, elle, va jusqu'au bout)
@@ -296,7 +285,7 @@
     return {
       result: S.done || 'incomplet',   // 'incomplet' : le replay s'arrête avant la fin de la partie
       score: S.done ? S.finalScore : Math.round(S.score),
-      simTime: S.sumTm / 1e4 / 24, frames: S.frames, hits: S.hits, squeezes: S.sqCount, lineMult: S.lineMult, shield: S.shieldUsed, validatedAt: S.validatedAt,
+      simTime: S.sumTm / 1e4 / 24, frames: S.frames, hits: S.hits, squeezes: S.sqCount, lineMult: S.lineMult, shield: S.shieldUsed,
     };
   }
 

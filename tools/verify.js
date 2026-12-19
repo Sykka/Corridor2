@@ -23,6 +23,7 @@ const T = {
   maxPointsPerSec: 45.6,     // plafond théorique hors multiplicateur : 1,9 point par image Flash × 24
   networkMarginSec: 5,       // marge fixe pour le réseau (départ + envoi du score)
   clockMarginRatio: 0.05,    // marge proportionnelle sur le chronomètre
+  pauseReviewSec: 120,       // au-delà de 2 min de pause déclarée, une partie qui en dépend est signalée « à vérifier »
 };
 
 function verify({ score, stats, serverElapsed, expectedSeed }) {
@@ -43,7 +44,7 @@ function verify({ score, stats, serverElapsed, expectedSeed }) {
   let r;
   try { r = replay(stats); } catch (e) { flag(2, 'replay impossible : ' + e.message); return out(); }
   details.replay = r;
-  if (r.result !== 'valide') flag(2, `la partie rejouée ne se termine pas par une validation (${r.result})`);
+  if (r.result !== 'fin') flag(2, `la partie rejouée ne va pas jusqu'à la destruction du vaisseau (${r.result})`);
   if (stats.replay.tm.length !== r.frames) flag(2, `replay plus long que la partie (${stats.replay.tm.length} images pour ${r.frames} jouées)`);
   if (typeof stats.hits === 'number' && stats.hits !== r.hits) flag(2, `contacts déclarés ${stats.hits}, contacts rejoués ${r.hits}`);
   if (r.score !== score) flag(2, `score annoncé ${score}, score rejoué ${r.score}`);
@@ -56,12 +57,19 @@ function verify({ score, stats, serverElapsed, expectedSeed }) {
 
   // 4. Ralentissement : chronomètre serveur vs temps de jeu simulé
   if (typeof serverElapsed === 'number') {
-    const allowed = sim * (1 + T.clockMarginRatio) + T.networkMarginSec;
+    // Pauses : le temps déclaré par le jeu (stats.pauseTime) s'ajoute au temps permis. C'est une déclaration du navigateur :
+    // elle ne peut pas être vérifiée, donc une partie qui n'entre dans les temps que grâce à elle est signalée « à vérifier »
+    // dès que la pause dépasse T.pauseReviewSec ou la durée de jeu elle-même.
+    const pauseTime = typeof stats.pauseTime === 'number' && stats.pauseTime > 0 ? stats.pauseTime : 0;
+    const noPause = sim * (1 + T.clockMarginRatio) + T.networkMarginSec, allowed = noPause + pauseTime;
+    if (pauseTime > 0) { Object.assign(details, { pauses: stats.pauses, pauseTime });
+      if (serverElapsed > noPause && serverElapsed <= allowed && (pauseTime > T.pauseReviewSec || pauseTime > sim))
+        flag(1, `durée expliquée seulement par ${stats.pauses} pause(s) déclarée(s), ${pauseTime.toFixed(0)} s au total`); }
     const ratio = serverElapsed / Math.max(sim, 0.001);
     Object.assign(details, { serverElapsed, allowedElapsed: +allowed.toFixed(2), ratio: +ratio.toFixed(3) });
     if (serverElapsed > allowed) flag(ratio > 1.3 ? 2 : 1, `partie plus lente que le temps réel (×${ratio.toFixed(2)})`);
     // horloge du navigateur plus lente que celle du serveur (trucage d'horloge)
-    if (typeof stats.clientTime === 'number' && serverElapsed > stats.clientTime * (1 + T.clockMarginRatio) + T.networkMarginSec)
+    if (typeof stats.clientTime === 'number' && serverElapsed > stats.clientTime * (1 + T.clockMarginRatio) + T.networkMarginSec + pauseTime)
       flag(1, 'horloge du navigateur plus lente que celle du serveur');
     // temps de jeu supérieur au temps réel : statistiques forgées
     if (sim > serverElapsed + T.networkMarginSec) flag(2, 'temps de jeu supérieur au temps réel');

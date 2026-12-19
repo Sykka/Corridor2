@@ -27,7 +27,7 @@ const PALETTES = [
   { n: 'Violet sombre', fond: '#221838', tunnel: '#4a3479', edge: '#bfa6ec', dark: 1 }, { n: 'Orange sombre', fond: '#3a2210', tunnel: '#7c4816', edge: '#ffbd70', dark: 1 },
   { n: 'Rose sombre', fond: '#3a1324', tunnel: '#7c2b4e', edge: '#ffb0cb', dark: 1 }, { n: 'Gris sombre', fond: '#1b1b1b', tunnel: '#3c3c3c', edge: '#c9c9c9', dark: 1 }];
 const SIZES = [['Petite', 9], ['Moyenne', 12], ['Grande', 16]];
-const DEFAULT_SET = { pal: 'Vert sombre', score: 'reduit', pos: 'haut', taille: 12, sens: 'droite' }; // score : 'entier' (1234) ou 'reduit' (1.2K) ; pos : 'haut' (à côté des contacts restants) ou 'vaisseau' (derrière la flamme)
+const DEFAULT_SET = { pal: 'Vert sombre', score: 'entier', pos: 'haut', taille: 12, sens: 'droite' }; // score : 'entier' (1234) ou 'reduit' (1.2K) ; pos : 'haut' (à côté des contacts restants) ou 'vaisseau' (derrière la flamme)
 let SET = Object.assign({}, DEFAULT_SET, load('mini-corridor-2-settings', {}));
 // Avec le fond étoilé (src/bg.js) : un seul habillage, blanc sur le violet nuit du fond ; le choix de couleur est masqué.
 const SPACE = window.CORRIDOR2_BG ? { n: 'Espace', fond: '#0f0054', tunnel: '#2a1c7a', edge: '#ffffff', dark: true } : null;
@@ -35,10 +35,10 @@ const pal = () => SPACE || PALETTES.find(p => p.n === SET.pal) || PALETTES[6];
 const rgb = h => h[0] === '#' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : h.match(/\d+/g).map(Number); // '#rrggbb' ou 'rgb(r,g,b)'
 const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
 
-const DEFAULT_KEYS = { up: 'ArrowUp', down: 'ArrowDown', boost: ' ', validate: 'Enter', shield: 'Shift' };
+const DEFAULT_KEYS = { up: 'ArrowUp', down: 'ArrowDown', boost: ' ', shield: 'Shift', pause: 'Escape', restart: 'r' };
 let BIND = Object.assign({}, DEFAULT_KEYS, load('mini-corridor-2-keys', {})), waiting = null;
 const normKey = k => k.length === 1 ? k.toLowerCase() : k;
-const KEYNAME = { ' ': 'Espace', Enter: 'Entrée', ArrowUp: 'Flèche haut', ArrowDown: 'Flèche bas', ArrowLeft: 'Flèche gauche',
+const KEYNAME = { ' ': 'Espace', Enter: 'Entrée', Escape: 'Échap', ArrowUp: 'Flèche haut', ArrowDown: 'Flèche bas', ArrowLeft: 'Flèche gauche',
   ArrowRight: 'Flèche droite', Shift: 'Maj', Control: 'Ctrl', Alt: 'Alt', AltGraph: 'Alt Gr', Backspace: 'Retour arrière',
   CapsLock: 'Verr. maj', Delete: 'Suppr', Insert: 'Inser', Home: 'Début', End: 'Fin', PageUp: 'Page haut', PageDown: 'Page bas' };
 const keyName = k => KEYNAME[k] || (k.length === 1 ? k.toUpperCase() : k);
@@ -84,16 +84,16 @@ root.innerHTML = `<canvas aria-label="Mini Corridor 2"></canvas>
   </div>
   <div class="mc2-pane" data-pane="regles"><ul class="mc2-rules">
     <li><i>–</i><span>Guidez le vaisseau dans le tunnel et accélérez pour marquer des points. Rester immobile rapporte moins.</span></li>
-    <li><i>–</i><span>Par moments, quand vous accélérez, une ligne apparaît au centre du tunnel : suivez-la pour augmenter votre multiplicateur de points.</span></li>
-    <li><i>–</i><span>Validez la partie pour enregistrer votre score.</span></li>
+    <li><i>–</i><span>Par moments, quand vous accélérez, une ligne apparaît au centre du tunnel : suivez-la pour augmenter votre multiplicateur de points.</span></li>
     <li><i>–</i><span>Le bouclier rend invincible aux chocs. Il ne sert qu'une fois par partie.</span></li>
-    <li class="hot"><i>!</i><span>Un contact fait perdre des points. Au troisième, le vaisseau est détruit.</span></li>
+    <li class="hot"><i>!</i><span>Un contact fait perdre des points. Au troisième, le vaisseau est détruit : la partie s'arrête et votre score est enregistré.</span></li>
     <li class="hot"><i>!</i><span>Régulièrement, le tunnel se resserre jusqu'à la zone claire ou se divise en deux, de plus en plus longtemps.</span></li>
+    <li class="mc2-credit"><b></b><span>Jeu non officiel imaginé par Sykka pour Frutiparc Revival, inspiré d'un jeu de Frutiparc 1</span></li>
   </ul></div>
   <div class="mc2-pane" data-pane="controles"><div class="mc2-keys">
-    <span>Monter</span><button class="mc2-key" data-key="up"></button><span>Accélérer</span><button class="mc2-key" data-key="boost"></button>
-    <span>Descendre</span><button class="mc2-key" data-key="down"></button><span>Valider la partie</span><button class="mc2-key" data-key="validate"></button>
-    <span>Bouclier</span><button class="mc2-key" data-key="shield"></button><span></span><span></span>
+    <label><span>Monter</span><button class="mc2-key" data-key="up"></button></label><label><span>Accélérer</span><button class="mc2-key" data-key="boost"></button></label>
+    <label><span>Descendre</span><button class="mc2-key" data-key="down"></button></label><label><span>Bouclier</span><button class="mc2-key" data-key="shield"></button></label>
+    <label><span>Pause</span><button class="mc2-key" data-key="pause"></button></label><label><span>Recommencer</span><button class="mc2-key" data-key="restart"></button></label>
   </div></div>
   <div class="mc2-pane" data-pane="affichage"><div class="mc2-disp"><div class="mc2-form">
     <span>Score</span><div class="mc2-seg"><button data-set="score" data-v="entier">Entier (1234)</button><button data-set="score" data-v="reduit">Réduit (1.2K)</button></div>
@@ -104,20 +104,25 @@ root.innerHTML = `<canvas aria-label="Mini Corridor 2"></canvas>
   </div><canvas class="mc2-prev" aria-label="Aperçu de l'affichage choisi"></canvas></div></div>
   <div class="mc2-foot"><button class="mc2-btn" data-act="defaults">Par défaut</button><button class="mc2-btn primary" data-act="back">Retour</button></div>
 </div>
+<div class="mc2-ui mc2-pause" hidden><div class="mc2-card">
+  <div class="mc2-title"></div>
+  <div class="mc2-col"><button class="mc2-btn primary" data-act="resume">Reprendre</button><button class="mc2-btn" data-act="restart">Recommencer</button><button class="mc2-btn" data-act="menu">Menu principal</button></div>
+</div></div>
 <div class="mc2-ui mc2-end" hidden><div class="mc2-card">
   <div class="mc2-title"></div>
   <div class="mc2-score"><span class="num"></span><span class="unit">points</span></div>
-  <div class="mc2-msg">Le vaisseau est détruit.</div>
   <div class="mc2-row"><button class="mc2-btn primary" data-act="play">Rejouer</button><button class="mc2-btn" data-act="menu">Menu</button></div>
 </div></div>`;
 const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
 const cv = $('canvas'); let ctx = cv.getContext('2d'); // ctx change le temps de dessiner l'aperçu des options
-const UI = { home: $('.mc2-home'), options: $('.mc2-options'), end: $('.mc2-end') };
+const UI = { home: $('.mc2-home'), options: $('.mc2-options'), end: $('.mc2-end') }, PAUSE_UI = $('.mc2-pause');
+$('.mc2-pause .mc2-title').innerHTML = albaSVG('Pause');
 
 let screen = 'home', tab = 'regles', dirty = true;
 function setScreen(s) {
   screen = s; waiting = null;
   for (const k in UI) UI[k].hidden = k !== s;
+  PAUSE_UI.hidden = true;
   if (s === 'options') renderOptions();
   if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur();
   dirty = true;
@@ -141,7 +146,8 @@ function renderOptions() {
 root.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
   const d = b.dataset;
-  if (d.act === 'play') start();
+  if (d.act === 'play' || d.act === 'restart') start();
+  else if (d.act === 'resume') resume();
   else if (d.act === 'options') { tab = 'regles'; setScreen('options'); }
   else if (d.act === 'back' || d.act === 'menu') goHome();
   else if (d.act === 'defaults') {
@@ -156,15 +162,26 @@ root.addEventListener('click', e => {
 
 // ---------- partie en cours ----------
 let run = null, frameMs = 1000 / 60;
-let scores = load('mini-corridor-2-scores23', []);
+let scores = load('mini-corridor-2-scores25', []);
 function goHome() { run = null; setScreen('home'); }
+// Pause : le jeu est figé mais reste visible derrière la fenêtre. À la reprise, compte à rebours de 3 s, jeu toujours figé.
+// Le temps passé en pause (compte à rebours compris) est déclaré dans les statistiques : pauses, pauseTime.
+function pause() {
+  const r = run; if (!r || screen !== 'game' || r.S.done || r.paused || r.resumeLeft > 0) return;
+  r.paused = true; r.pauses++; r.pauseAt = performance.now(); keys = {}; PAUSE_UI.hidden = false; dirty = true;
+}
+function resume() {
+  const r = run; if (!r || !r.paused) return;
+  r.paused = false; r.resumeLeft = 3; PAUSE_UI.hidden = true; keys = {}; dirty = true;
+  if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur();
+}
 async function start() { // boutons « Jouer » et « Rejouer »
   if (CFG.canPlay) { let ok = true; try { ok = await CFG.canPlay(); } catch (e) { ok = false; }
     if (!ok) { CFG.onCannotPlay && CFG.onCannotPlay(); return; } }
   let seed = CFG.seed != null ? CFG.seed : DEFAULT_SEED;
   if (CFG.getSeed) { try { const s2 = await CFG.getSeed(); if (s2 != null) seed = s2; } catch (e) { console.error('[MiniCorridor2] getSeed', e); } }
   run = { S: C.create(seed), seed, tm: [], inp: [], oldTimer: performance.now(), lag: frameMs, clientMs: 0, maxDt: 0,
-    wantValidate: false, frozen: false, freezeAt: 0 };
+    frozen: false, freezeAt: 0, paused: false, resumeLeft: 0, pauses: 0, pauseMs: 0, pauseAt: 0 };
   keys = {}; resetFx(); setScreen('game');
   CFG.onGameStart && CFG.onGameStart({ seed });
 }
@@ -172,29 +189,22 @@ async function start() { // boutons « Jouer » et « Rejouer »
 function stats(r) {
   let sum = 0; for (const t of r.tm) sum += t;
   return { game: R.GAME, rules: R.RULES, seed: r.seed, hits: r.S.hits, frames: r.tm.length, simTime: +(sum / 1e4 / 24).toFixed(3),
-    clientTime: +(r.clientMs / 1000).toFixed(3), maxDt: Math.round(r.maxDt), replay: { tm: r.tm.slice(), inp: r.inp.join('') } };
+    clientTime: +(r.clientMs / 1000).toFixed(3), maxDt: Math.round(r.maxDt), pauses: r.pauses, pauseTime: +(r.pauseMs / 1000).toFixed(3), replay: { tm: r.tm.slice(), inp: r.inp.join('') } };
 }
 function localRank(sc) {
-  scores.push(sc); scores.sort((a, b) => b - a); scores = scores.slice(0, 50); save('mini-corridor-2-scores23', scores);
+  scores.push(sc); scores.sort((a, b) => b - a); scores = scores.slice(0, 50); save('mini-corridor-2-scores25', scores);
   return scores.indexOf(sc) + 1;
 }
-async function onValide(r) { // partie validée : envoi du score, puis panneau « Victoire ! »
-  const sc = r.S.finalScore, st = stats(r); let pos;
+async function onFin(r) { // vaisseau détruit : fin de partie, le score est pris en l'état et envoyé, puis panneau de fin
+  const sc = r.S.finalScore, st = stats(r), t0 = performance.now(); let pos;
   if (CFG.submitScore) { try { pos = await CFG.submitScore(sc, st); } catch (e) { console.error('[MiniCorridor2] submitScore', e); } }
   if (pos === undefined || pos === null) pos = localRank(sc);
-  if (run !== r) return; // le joueur a quitté entre-temps
-  showEnd({ kind: 'valide', score: sc, pos });
-  CFG.onGameEnd && CFG.onGameEnd({ result: 'valide', score: sc, position: pos, stats: st });
-}
-function onPerdu(r) {
-  CFG.onGameEnd && CFG.onGameEnd({ result: 'perdu', score: r.S.finalScore, stats: stats(r) });
-  setTimeout(() => { if (run === r) showEnd({ kind: 'perdu' }); }, 750);
+  CFG.onGameEnd && CFG.onGameEnd({ result: 'fin', score: sc, position: pos, stats: st });
+  setTimeout(() => { if (run === r) showEnd({ score: sc }); }, Math.max(0, 750 - (performance.now() - t0))); // on laisse voir l'explosion
 }
 function showEnd(e) {
-  const win = e.kind === 'valide', t = $('.mc2-title');
-  t.innerHTML = albaSVG(win ? 'Victoire !' : 'Perdu !'); t.classList.toggle('lost', !win);
-  $('.mc2-score').hidden = !win; $('.mc2-msg').hidden = win;
-  if (win) { $('.mc2-score .num').innerHTML = albaSVG(String(e.score)); }
+  $('.mc2-end .mc2-title').innerHTML = albaSVG('Fin de partie'); // (le titre de la carte de fin, pas celui de la fenêtre de pause)
+  $('.mc2-end .mc2-score .num').innerHTML = albaSVG(String(e.score));
   setScreen('end');
 }
 
@@ -203,17 +213,16 @@ function advance(now) {
   const r = run, S = r.S;
   const clag = now - r.oldTimer; r.oldTimer = now; r.lag = r.lag * 0.95 + clag * 0.05;
   const tmInt = Math.round(r.lag * 24 / 1000 * 1e4);
-  const playing = !S.validate && !S.gameover;
-  const inp = playing ? (keys[BIND.up] ? 1 : 0) | (keys[BIND.down] ? 2 : 0) | (keys[BIND.boost] ? 4 : 0) | (r.wantValidate ? 8 : 0) | (keys[BIND.shield] ? 16 : 0) : 0;
+  const playing = !S.gameover;
+  const inp = playing ? (keys[BIND.up] ? 1 : 0) | (keys[BIND.down] ? 2 : 0) | (keys[BIND.boost] ? 4 : 0) | (keys[BIND.shield] ? 16 : 0) : 0;
   if (!S.done) { r.tm.push(tmInt); r.inp.push(inp.toString(32)); r.clientMs += clag; if (clag > r.maxDt) r.maxDt = clag; }
   C.step(S, tmInt, inp);
   for (const ev of S.ev) {
     if (ev === 'hit') { fx.shake = 4; fx.flash = 1; burst(S.ship.x + 6, S.ship.y, 12); }
-    else if (ev === 'dead') { fx.shake = 7; fx.flash = 1; burst(S.ship.x + 6, S.ship.y, 30); r.freezeAt = now + 900; onPerdu(r); }
-    else if (ev === 'valide') { r.frozen = true; onValide(r); }
+    else if (ev === 'dead') { fx.shake = 7; fx.flash = 1; burst(S.ship.x + 6, S.ship.y, 30); r.freezeAt = now + 900; onFin(r); }
     else if (ev === 'line_up') fx.up = 1; // jauge de ligne pleine : les bords du tunnel passent brièvement au blanc
   }
-  if (S.done === 'perdu' && now >= r.freezeAt) r.frozen = true;
+  if (S.done && now >= r.freezeAt) r.frozen = true;
 }
 
 // ---------- effets visuels (hors règles : n'utilisent jamais le générateur aléatoire du jeu) ----------
@@ -335,7 +344,7 @@ function drawScene(S, live) {
   // zone plus claire = largeur du tunnel pendant un resserrement ; les bords plus sombres sont ceux qui se referment
   if (wf < 1) { band(Math.max(C.narrow(S), 0) / 2); ctx.globalAlpha = 1 - wf; // (elle s'efface pendant une bifurcation : une seule teinte dans les deux voies)
     ctx.fillStyle = starry ? 'rgba(255,255,255,.09)' : P.dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.13)'; ctx.fill(); ctx.globalAlpha = 1; }
-  const playing = !S.validate && !S.gameover;
+  const playing = !S.gameover;
   if (live && !REDUCED) { // filets de vitesse
     ctx.beginPath();
     for (const s of fx.streaks) { const len = 5 + (S.scrollSpeed + S.vitx) * s.v * 0.7, o = s.u * half * 0.82;
@@ -379,7 +388,7 @@ function drawScene(S, live) {
   if (live && shown && playing && !(S.count > 0)) { // score derrière le vaisseau si le joueur l'a choisi (dessous s'il n'y a pas la place), et multiplicateur au-dessus
     const sz = SET.taille, txt = fmtScore(Math.round(S.score)), wd = albaWidth(txt, sz);
     let x = sh.x - 20, y = sh.y + sz * 0.36; // un peu en retrait, derrière la flamme if (x - wd < 2) { x = Math.max(sh.x + 6, wd + 2); y = sh.y + 8 + sz * 0.75; }
-    const slow = C.idle(S) && !S.validate && !S.gameover; // malus d'immobilité : score terni
+    const slow = C.idle(S) && !S.gameover; // malus d'immobilité : score terni
     const fac = slow ? R.IDLE_MULT : 1; // « ×0.5 » au-dessus du vaisseau quand le malus d'immobilité s'applique
     if (SET.pos === 'vaisseau') unflip(flip, x, () => albaDraw(txt, x, y, sz, fx.flash > 0 ? `rgba(240,90,70,${(0.75 + 0.25 * fx.flash).toFixed(3)})` : slow ? 'rgba(255,255,255,.38)' : 'rgba(255,255,255,.75)', flip ? 'left' : 'right')); // en miroir, le texte part dans l'autre sens
     if (fac !== 1) unflip(flip, sh.x + 4, () => { ctx.font = `800 9px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = fac < 1 ? CORAL : P.edge; ctx.fillText('×' + fac, sh.x + 4, sh.y - 11); ctx.textAlign = 'left'; });
@@ -412,8 +421,9 @@ function drawScene(S, live) {
       if (f > 0.01) { ctx.fillStyle = `rgb(${TURQ})`; ctx.beginPath(); ctx.roundRect(lx, gy, Math.max(lw * f, gh), gh, gh / 2); ctx.fill(); } // turquoise, comme la ligne
       ctx.font = `800 9px ${FONT}`; ctx.fillStyle = `rgb(${TURQ})`; ctx.fillText('×' + S.lineMult, lx + lw + 6, gy + gh + 1.2); ctx.globalAlpha = 1;
     }
-    if (S.count > 0) { // compte à rebours de départ
-      const n = Math.ceil(S.count / 24) || 1, fr = S.count / 24 - (n - 1);
+    const cd = run && run.S === S && run.resumeLeft > 0 ? run.resumeLeft * 24 : S.count; // compte à rebours de départ, ou de reprise après une pause
+    if (cd > 0) {
+      const n = Math.ceil(cd / 24) || 1, fr = cd / 24 - (n - 1);
       ctx.globalAlpha = Math.min(1, 0.35 + fr); albaDraw(String(n), R.W / 2, 118, 58 * (1 + 0.25 * fr), '#ffffff', 'center'); ctx.globalAlpha = 1;
     }
   }
@@ -467,7 +477,10 @@ new ResizeObserver(resize).observe(root);
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(now - last, 250); last = now; frameMs = frameMs * 0.9 + dt * 0.1;
-  if (run && !run.frozen && (screen === 'game' || screen === 'end')) { advance(now); updateFx(dt, run.S); dirty = true; }
+  if (run && (run.paused || run.resumeLeft > 0)) { // en pause ou en compte à rebours de reprise : rien n'avance
+    if (run.resumeLeft > 0) { run.resumeLeft -= dt / 1000; dirty = true;
+      if (run.resumeLeft <= 0) { run.resumeLeft = 0; run.pauseMs += now - run.pauseAt; run.oldTimer = now; run.lag = frameMs; } } // reprise : l'horloge du jeu repart d'ici
+  } else if (run && !run.frozen && (screen === 'game' || screen === 'end')) { advance(now); updateFx(dt, run.S); dirty = true; }
   if (screen === 'home' && HOMEIMG && !REDUCED && now / 1000 - homeT > 0.03) { homeT = now / 1000; dirty = true; } // accueil : lueurs du tunnel et flammes vivantes (30 images/s suffisent, c'est lent)
   if (dirty) { dirty = false; draw(); }
   requestAnimationFrame(loop);
@@ -480,7 +493,7 @@ addEventListener('keydown', e => {
   const k = normKey(e.key);
   if (waiting && screen === 'options') { // capture d'une nouvelle touche
     e.preventDefault();
-    if (k !== 'Escape' && !NOBIND.includes(k)) {
+    if ((k !== 'Escape' || waiting === 'pause') && !NOBIND.filter(n => n !== 'Escape' || waiting !== 'pause').includes(k)) { // Échap annule la saisie, sauf pour la touche Pause, où c'est un choix valable
       const other = Object.keys(BIND).find(a => a !== waiting && BIND[a] === k);
       if (other) BIND[other] = BIND[waiting]; // échange si la touche était déjà utilisée
       BIND[waiting] = k; save('mini-corridor-2-keys', BIND);
@@ -488,8 +501,11 @@ addEventListener('keydown', e => {
     waiting = null; if (document.activeElement) document.activeElement.blur(); renderOptions(); return;
   }
   if (screen === 'game' && run && Object.values(BIND).includes(k)) {
-    e.preventDefault(); keys[k] = true;
-    if (k === BIND.validate && !(run.S.count > 0)) run.wantValidate = true; // pas de validation pendant le compte à rebours
+    e.preventDefault();
+    if (k === BIND.pause) { if (!e.repeat) { if (run.paused) resume(); else pause(); } return; }
+    if (k === BIND.restart) { if (!e.repeat) start(); return; }
+    if (run.paused || run.resumeLeft > 0) return;
+    keys[k] = true;
   }
 });
 addEventListener('keyup', e => { keys[normKey(e.key)] = false; });
