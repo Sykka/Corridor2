@@ -27,8 +27,10 @@ const PALETTES = [
   { n: 'Violet sombre', fond: '#221838', tunnel: '#4a3479', edge: '#bfa6ec', dark: 1 }, { n: 'Orange sombre', fond: '#3a2210', tunnel: '#7c4816', edge: '#ffbd70', dark: 1 },
   { n: 'Rose sombre', fond: '#3a1324', tunnel: '#7c2b4e', edge: '#ffb0cb', dark: 1 }, { n: 'Gris sombre', fond: '#1b1b1b', tunnel: '#3c3c3c', edge: '#c9c9c9', dark: 1 }];
 const SIZES = [['Petite', 9], ['Moyenne', 12], ['Grande', 16]];
-const DEFAULT_SET = { pal: 'Vert sombre', score: 'entier', pos: 'haut', taille: 12, sens: 'droite' }; // score : 'entier' (1234) ou 'reduit' (1.2K) ; pos : 'haut' (à côté des contacts restants) ou 'vaisseau' (derrière la flamme)
+const DEFAULT_SET = { pal: 'Vert sombre', score: 'entier', pos: 'haut', taille: 12, sens: 'droite', masque: 0 }; // score : 'entier' (1234) ou 'reduit' (1.2K) ; pos : 'haut' (à côté des contacts restants) ou 'vaisseau' (derrière la flamme)
 let SET = Object.assign({}, DEFAULT_SET, load('mini-corridor-2-settings', {}));
+// opacité du tunnel : part du fond étoilé masquée à l'intérieur du tunnel, en % (0 = fond visible, réglage d'origine ; 100 = fond caché). Purement visuel
+const mask = () => `rgba(15,0,84,${(Math.min(Math.max(+SET.masque || 0, 0), 100) / 100).toFixed(3)})`;
 // Avec le fond étoilé (src/bg.js) : un seul habillage, blanc sur le violet nuit du fond ; le choix de couleur est masqué.
 const SPACE = window.CORRIDOR2_BG ? { n: 'Espace', fond: '#0f0054', tunnel: '#2a1c7a', edge: '#ffffff', dark: true } : null;
 const pal = () => SPACE || PALETTES.find(p => p.n === SET.pal) || PALETTES[6];
@@ -100,6 +102,7 @@ root.innerHTML = `<canvas aria-label="Mini Corridor 2"></canvas>
     <span>Position du score</span><div class="mc2-seg"><button data-set="pos" data-v="haut">En haut</button><button data-set="pos" data-v="vaisseau">Derrière le vaisseau</button></div>
     <span data-if="vaisseau">Taille du score</span><div class="mc2-seg" data-if="vaisseau">${SIZES.map(([l, v]) => `<button data-set="taille" data-v="${v}">${l}</button>`).join('')}</div>
     <span>Sens du jeu</span><div class="mc2-seg"><button data-set="sens" data-v="droite">Vers la droite →</button><button data-set="sens" data-v="gauche">← Vers la gauche</button></div>
+    <span${SPACE ? '' : ' hidden'}>Opacité du tunnel</span><input class="mc2-range" type="range" min="0" max="100" step="5" data-range="masque" aria-label="Opacité du tunnel"${SPACE ? '' : ' hidden'}>
     <span${SPACE ? ' hidden' : ''}>Couleur</span><div class="mc2-sws"${SPACE ? ' hidden' : ''}>${PALETTES.map(p => `<button class="mc2-sw" data-set="pal" data-v="${p.n}" title="${p.n}" aria-label="${p.n}" style="background:${p.fond};--t:${p.tunnel}"></button>`).join('')}</div>
   </div><canvas class="mc2-prev" aria-label="Aperçu de l'affichage choisi"></canvas></div></div>
   <div class="mc2-foot"><button class="mc2-btn" data-act="defaults">Par défaut</button><button class="mc2-btn primary" data-act="back">Retour</button></div>
@@ -140,9 +143,14 @@ function renderOptions() {
   $$('.mc2-pane').forEach(p => { p.hidden = p.dataset.pane !== tab; });
   $$('.mc2-key').forEach(b => { const w = waiting === b.dataset.key; b.textContent = w ? 'Appuyez sur une touche…' : keyName(BIND[b.dataset.key]); b.classList.toggle('wait', w); });
   $$('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(SET[b.dataset.set]) === b.dataset.v));
+  $$('[data-range]').forEach(i => { i.value = SET[i.dataset.range]; i.style.setProperty('--p', (100 * i.value / i.max) + '%'); });
   $$('[data-if]').forEach(e => { e.hidden = SET.pos !== e.dataset.if; }); drawPreview(); // la taille ne se règle que pour le score derrière le vaisseau
   $('[data-act=defaults]').hidden = tab === 'regles';
 }
+root.addEventListener('input', e => { // curseurs : réglage en direct, sans reconstruire le panneau
+  const i = e.target; if (!i.dataset || !i.dataset.range) return;
+  SET[i.dataset.range] = +i.value; i.style.setProperty('--p', (100 * i.value / i.max) + '%'); save('mini-corridor-2-settings', SET); dirty = true; drawPreview();
+});
 root.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
   const d = b.dataset;
@@ -340,7 +348,8 @@ function drawScene(S, live) {
   for (let x = -12; x <= XR; x += 4) { xs.push(x); ys.push(C.centerY(S, x)); }
   const band = hw => { ctx.beginPath(); for (let i = 0; i < xs.length; i++) ctx.lineTo(xs[i], ys[i] - hw);
     for (let i = xs.length - 1; i >= 0; i--) ctx.lineTo(xs[i], ys[i] + hw); ctx.closePath(); };
-  band(half); ctx.fillStyle = starry ? 'rgba(255,255,255,.13)' : P.tunnel; ctx.fill(); // sur fond étoilé : voile blanc transparent, les étoiles restent visibles
+  band(half); if (starry && SET.masque > 0) { ctx.fillStyle = mask(); ctx.fill(); } // le fond étoilé s'efface dans le tunnel, selon le réglage du joueur
+  ctx.fillStyle = starry ? 'rgba(255,255,255,.13)' : P.tunnel; ctx.fill(); // sur fond étoilé : voile blanc transparent, les étoiles restent visibles
   // zone plus claire = largeur du tunnel pendant un resserrement ; les bords plus sombres sont ceux qui se referment
   if (wf < 1) { band(Math.max(C.narrow(S), 0) / 2); ctx.globalAlpha = 1 - wf; // (elle s'efface pendant une bifurcation : une seule teinte dans les deux voies)
     ctx.fillStyle = starry ? 'rgba(255,255,255,.09)' : P.dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.13)'; ctx.fill(); ctx.globalAlpha = 1; }
@@ -457,6 +466,7 @@ function drawPreview() {
   ctx.fillStyle = P.fond; ctx.fillRect(0, 0, W, H);
   const starry = BG && BG.complete && BG.naturalWidth; if (starry) ctx.drawImage(BG, -40, -70, R.H * BG.naturalWidth / BG.naturalHeight, R.H);
   const flip = SET.sens === 'gauche'; ctx.save(); if (flip) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  if (starry && SET.masque > 0) { ctx.fillStyle = mask(); ctx.fillRect(0, 20, W, 30); }
   ctx.fillStyle = starry ? 'rgba(255,255,255,.13)' : P.tunnel; ctx.fillRect(0, 20, W, 30);
   ctx.strokeStyle = P.edge; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(W, 20); ctx.moveTo(0, 50); ctx.lineTo(W, 50); ctx.stroke();
   if (SET.pos === 'vaisseau') unflip(flip, 84 - 20, () => albaDraw(fmtScore(1234), 84 - 20, 35 + SET.taille * 0.36, SET.taille, 'rgba(255,255,255,.75)', flip ? 'left' : 'right'));

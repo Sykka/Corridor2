@@ -86,6 +86,11 @@
 .mc2-space .mc2-card{background:linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,.2)),rgba(22,10,92,.86);border-color:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(.45em);backdrop-filter:blur(.45em)}
 
 /* onglet Affichage : réglages à gauche, aperçu à droite */
+.mc2-range{-webkit-appearance:none;appearance:none;justify-self:start;width:13em;height:.5em;margin:.45em .2em;border-radius:99em;cursor:pointer;font:inherit;
+  background:linear-gradient(90deg,var(--mc2-ink) var(--p,30%),rgba(var(--mc2-ink-rgb),.2) var(--p,30%))}
+.mc2-range::-webkit-slider-thumb{-webkit-appearance:none;width:1.25em;height:1.25em;border-radius:50%;border:0;background:var(--mc2-ink);box-shadow:0 .1em .4em rgba(0,0,0,.4)}
+.mc2-range::-moz-range-thumb{width:1.25em;height:1.25em;border-radius:50%;border:0;background:var(--mc2-ink);box-shadow:0 .1em .4em rgba(0,0,0,.4)}
+.mc2-range:focus-visible{outline:.14em solid var(--mc2-ink);outline-offset:.3em}
 .mc2-disp{display:flex;align-items:center;justify-content:center;gap:2em}
 .mc2-prev{width:13em;height:7em;flex:none;border-radius:.8em;border:.1em solid rgba(var(--mc2-ink-rgb),.28)}
 
