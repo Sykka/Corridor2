@@ -1,0 +1,89 @@
+/* Mini Corridor 2 — interface. Toutes les tailles sont en em : src/game.js règle la taille de police
+   du conteneur sur sa largeur (1em = largeur / 50), l'interface suit donc la taille du jeu. */
+.mc2{position:relative;aspect-ratio:2/1;overflow:hidden;user-select:none;-webkit-user-select:none;
+  font-family:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",Quicksand,Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;
+  line-height:1.35;color:var(--mc2-ink);background:var(--mc2-fond);--mc2-coral:#e3756a}
+.mc2 *{box-sizing:border-box}
+.mc2>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mc2-ui{position:absolute;inset:0;display:flex}
+.mc2-ui[hidden],.mc2 [hidden]{display:none}
+
+/* lettres Alba (SVG) */
+.mc2-alba{display:block;height:1em;width:auto}
+
+/* boutons */
+.mc2-btn{font:inherit;font-weight:700;font-size:1.05em;line-height:1;padding:.62em 1.5em;border:0;border-radius:99em;cursor:pointer;
+  color:var(--mc2-ink);background:rgba(var(--mc2-ink-rgb),.14);transition:transform .12s,background .12s,box-shadow .12s}
+.mc2-btn:hover{background:rgba(var(--mc2-ink-rgb),.24)}
+.mc2-btn:active{transform:scale(.96)}
+.mc2-btn:focus-visible,.mc2-key:focus-visible,.mc2-tab:focus-visible,.mc2-seg button:focus-visible,.mc2-sw:focus-visible{outline:.14em solid var(--mc2-ink);outline-offset:.14em}
+/* bouton principal : teinte claire de la couleur choisie (blanc sur les couleurs claires, où le fond a déjà cette teinte) */
+.mc2-btn.primary{color:var(--mc2-on-edge);background:var(--mc2-edge);box-shadow:0 .25em .9em rgba(var(--mc2-edge-rgb),.35)}
+.mc2-btn.primary:hover{background:var(--mc2-edge);filter:brightness(1.08);box-shadow:0 .3em 1.2em rgba(var(--mc2-edge-rgb),.5)}
+
+/* accueil */
+.mc2-home{flex-direction:column;justify-content:center;align-items:flex-start;padding-left:6.5%;
+  background:linear-gradient(90deg,rgba(var(--mc2-fond-rgb),.95) 0%,rgba(var(--mc2-fond-rgb),.86) 36%,rgba(var(--mc2-fond-rgb),0) 72%)}
+.mc2-logo{color:var(--mc2-edge);margin:0 0 .5em -.2em}
+.mc2-logo .l{display:flex;align-items:flex-end;font-size:5.4em}
+.mc2-logo .l+.l{margin-top:-.2em}
+.mc2-tag{margin:0 0 1.5em;font-size:1em;font-weight:600;opacity:.82}
+.mc2-row{display:flex;gap:.7em;flex-wrap:wrap}
+
+/* options */
+.mc2-options{flex-direction:column;padding:1.6em 2.2em 1.4em;background:rgba(var(--mc2-fond-rgb),.95)}
+.mc2-tabs{display:flex;gap:.3em;padding:.25em;border-radius:99em;background:rgba(var(--mc2-ink-rgb),.1);align-self:center}
+.mc2-tab{font:inherit;font-weight:700;font-size:.95em;line-height:1;padding:.5em 1.3em;border:0;border-radius:99em;cursor:pointer;color:var(--mc2-ink);background:transparent;opacity:.7}
+.mc2-tab[aria-selected=true]{background:var(--mc2-ink);color:var(--mc2-fond);opacity:1}
+.mc2-pane{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;padding:.6em 0}
+.mc2-rules{margin:0 auto;padding:0;list-style:none;display:grid;gap:.5em;max-width:40em;font-size:.95em;font-weight:600}
+.mc2-rules li{display:grid;grid-template-columns:1.9em 1fr;gap:.9em;align-items:center}
+.mc2-rules i{display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;font-style:normal;font-weight:800;font-size:.9em;
+  color:var(--mc2-fond);background:var(--mc2-edge)}
+.mc2-rules li.hot i{background:var(--mc2-coral);color:#fff}
+.mc2-keys{display:grid;grid-template-columns:auto 11em auto 11em;gap:1.1em .9em;align-items:center;justify-content:center;font-weight:700}
+.mc2-keys span{text-align:right}
+.mc2-key{font:inherit;font-weight:700;font-size:1em;line-height:1;padding:.62em .6em;border-radius:.7em;cursor:pointer;color:var(--mc2-ink);
+  background:rgba(var(--mc2-ink-rgb),.12);border:.12em solid rgba(var(--mc2-ink-rgb),.28);border-bottom-width:.28em}
+.mc2-key:hover{background:rgba(var(--mc2-ink-rgb),.2)}
+.mc2-key.wait{background:var(--mc2-coral);border-color:#c95b50;color:#fff}
+.mc2-form{display:grid;grid-template-columns:auto auto;gap:.85em 1.2em;align-items:center;justify-content:center;font-weight:700}
+.mc2-form>span{text-align:right}
+.mc2-seg{display:inline-flex;justify-self:start;gap:.25em;padding:.22em;border-radius:99em;background:rgba(var(--mc2-ink-rgb),.1)}
+.mc2-seg button{font:inherit;font-weight:700;font-size:.92em;line-height:1;padding:.48em 1.1em;border:0;border-radius:99em;cursor:pointer;color:var(--mc2-ink);background:transparent;opacity:.75}
+.mc2-seg button[aria-pressed=true]{background:var(--mc2-ink);color:var(--mc2-fond);opacity:1}
+.mc2-sws{display:grid;grid-template-columns:repeat(6,2.5em);gap:.45em}
+.mc2-sw{width:2.5em;height:1.7em;padding:0;border-radius:.55em;cursor:pointer;border:.14em solid rgba(var(--mc2-ink-rgb),.3);position:relative;overflow:hidden}
+.mc2-sw::after{content:"";position:absolute;left:0;right:0;top:32%;height:36%;background:var(--t)}
+.mc2-sw[aria-pressed=true]{border-color:var(--mc2-ink);box-shadow:0 0 0 .14em var(--mc2-ink)}
+.mc2-foot{display:flex;justify-content:flex-end;gap:.7em}
+
+/* fin de partie */
+.mc2-end{align-items:center;justify-content:center;background:rgba(0,0,0,.34);animation:mc2-fade .25s both}
+.mc2-card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:27em;padding:2em 2.6em 1.8em;border-radius:1.6em;
+  background:rgba(var(--mc2-fond-rgb),.97);border:.1em solid rgba(var(--mc2-edge-rgb),.4);box-shadow:0 1.2em 3.5em rgba(0,0,0,.45);animation:mc2-pop .3s cubic-bezier(.2,.9,.3,1.2) both}
+.mc2-title{font-size:4.2em;color:var(--mc2-edge);margin:-.1em 0 0}
+.mc2-title.lost{color:var(--mc2-coral)}
+.mc2-score{display:flex;align-items:flex-end;gap:.5em;margin:.2em 0 1.1em;font-weight:700;opacity:.95}
+.mc2-score .num{font-size:3.6em;color:var(--mc2-ink)}
+.mc2-score .unit{font-size:1.05em;opacity:.7;margin-bottom:.82em}
+.mc2-msg{font-size:1.05em;font-weight:600;opacity:.8;margin:.7em 0 1.5em}
+@keyframes mc2-fade{from{opacity:0}}
+@keyframes mc2-pop{from{opacity:0;transform:translateY(1.2em) scale(.96)}}
+@media (prefers-reduced-motion:reduce){.mc2 *,.mc2-end,.mc2-card{animation:none!important;transition:none!important}}
+
+/* survol dans les options */
+.mc2-tab,.mc2-seg button,.mc2-key{transition:background .12s,opacity .12s,transform .12s}
+.mc2-tab:not([aria-selected=true]):hover,.mc2-seg button:not([aria-pressed=true]):hover{opacity:1;background:rgba(var(--mc2-ink-rgb),.18)}
+.mc2-tab[aria-selected=true]:hover,.mc2-seg button[aria-pressed=true]:hover{filter:brightness(1.08)}
+.mc2-tab:active,.mc2-seg button:active,.mc2-key:active{transform:scale(.96)}
+.mc2-sw{transition:transform .12s,border-color .12s,box-shadow .12s}
+.mc2-sw:hover{transform:scale(1.12);border-color:var(--mc2-ink)}
+
+/* fond étoilé : carte de fin en blanc transparent plutôt qu'en couleur pleine */
+.mc2-space .mc2-end{background:rgba(8,0,40,.3)}
+.mc2-space .mc2-card{background:linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,.2)),rgba(22,10,92,.86);border-color:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(.45em);backdrop-filter:blur(.45em)}
+
+/* onglet Affichage : réglages à gauche, aperçu à droite */
+.mc2-disp{display:flex;align-items:center;justify-content:center;gap:2em}
+.mc2-prev{width:13em;height:7em;flex:none;border-radius:.8em;border:.1em solid rgba(var(--mc2-ink-rgb),.28)}
